@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SpendLimit" />
+  <title>SpendLimit</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="import-toast" id="importToast" role="status" aria-live="polite" hidden>
+    <span class="toast-check">✓</span><span id="importToastText">Saved</span>
+  </div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div><p class="eyebrow" id="monthLabel">Current cycle</p><h1>SpendLimit</h1></div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Budget settings">⚙︎</button>
+    </header>
+
+    <nav class="tabbar" aria-label="SpendLimit sections">
+      <button class="tab-btn active" data-tab="current" aria-selected="true">Current</button>
+      <button class="tab-btn" data-tab="history" aria-selected="false">History</button>
+    </nav>
+
+    <section id="currentTab" class="tab-panel">
+      <p id="syncStatus" class="muted sync-status">Cloud sync connecting…</p>
+      <p id="cycleMeta" class="cycle-meta">Statement cycle</p>
+
+      <section class="cycle-countdown" aria-label="Statement cycle countdown">
+        <div class="cycle-countdown-item">
+          <span class="cycle-countdown-label">Today</span>
+          <strong id="todayDate">—</strong>
+        </div>
+        <div class="cycle-countdown-divider"></div>
+        <div class="cycle-countdown-item cycle-countdown-right">
+          <span class="cycle-countdown-label">Until closing</span>
+          <strong id="daysLeft">—</strong>
+        </div>
+      </section>
+
+      <section class="balance-card">
+        <p class="muted">Remaining this cycle</p>
+        <div class="remaining" id="remainingAmount">$0.00</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="stats-row">
+          <span><strong id="spentAmount">$0.00</strong><small>Spent</small></span>
+          <span><strong id="budgetAmount">$0.00</strong><small>Cycle budget</small></span>
+        </div>
+      </section>
+
+      <section class="entry-card">
+        <label for="amountInput">How much did you spend?</label>
+        <div class="amount-entry"><span>$</span><input id="amountInput" inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
+        <input id="noteInput" maxlength="40" placeholder="Optional note — Target, lunch, gas..." />
+        <div class="quick-row"><button data-quick="5">$5</button><button data-quick="10">$10</button><button data-quick="20">$20</button><button data-quick="50">$50</button></div>
+        <button class="primary" id="subtractBtn">Subtract from budget</button>
+      </section>
+
+      <section class="history-section">
+        <div class="section-heading"><h2>Current transactions</h2><button class="text-btn" id="clearBtn">Clear cycle</button></div>
+        <div id="emptyState" class="empty-state">No spending added yet.</div>
+        <ul id="transactionList" class="transaction-list"></ul>
+      </section>
+    </section>
+
+    <section id="historyTab" class="tab-panel" hidden>
+      <div class="history-hero">
+        <p class="eyebrow">Billing cycle history</p>
+        <h2>Previous cycles</h2>
+        <p class="muted">Your budget starts fresh automatically the day after each closing date. Previous transactions stay here for comparison.</p>
+      </div>
+      <div id="historyEmpty" class="empty-state history-empty">No previous billing cycles yet.</div>
+      <div id="cycleHistoryList" class="cycle-history-list"></div>
+    </section>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="dialog-card" id="settingsForm">
+      <div class="dialog-heading"><h2>Settings</h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <label>Recurring cycle budget</label>
+      <div class="amount-entry compact"><span>$</span><input id="budgetInput" inputmode="decimal" autocomplete="off" /></div>
+      <p class="muted help-text">This amount automatically becomes your fresh budget at the start of every new billing cycle.</p>
+      <label for="closingDayInput" class="settings-label">Credit card closing day</label>
+      <input id="closingDayInput" inputmode="numeric" min="1" max="28" placeholder="18" />
+      <p class="muted help-text">Example: if your card closes on the 18th, each cycle runs from the 19th through the 18th.</p>
+      <label for="syncInput" class="settings-label">Private sync code</label>
+      <input id="syncInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your sync code" />
+      <p class="muted help-text">Keep this code private. It connects Safari/Wallet and your Home Screen app to the same cloud data.</p>
+      <button class="primary" id="saveSettingsBtn" value="default">Save settings</button>
+    </form>
+  </dialog>
+
+  <dialog id="pairDialog">
+    <form method="dialog" class="dialog-card" id="pairForm">
+      <div class="dialog-heading"><h2>Connect cloud sync</h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <p class="muted">Enter your private SpendLimit sync code once on this Home Screen app.</p>
+      <input id="pairInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Sync code" />
+      <button class="primary" value="default">Connect</button>
+    </form>
+  </dialog>
+
+  <template id="transactionTemplate">
+    <li class="transaction-item"><div><strong class="tx-note"></strong><small class="tx-date"></small></div><div class="tx-right"><strong class="tx-amount"></strong><button class="delete-btn" aria-label="Delete transaction">×</button></div></li>
+  </template>
+
+  <template id="cycleTemplate">
+    <article class="cycle-card">
+      <div class="cycle-card-head">
+        <div><strong class="cycle-card-title"></strong><small class="cycle-card-close"></small></div>
+        <span class="cycle-status-pill"></span>
+      </div>
+      <div class="cycle-card-spent"></div>
+      <div class="cycle-card-stats">
+        <span><strong class="cycle-budget"></strong><small>Budget</small></span>
+        <span><strong class="cycle-left"></strong><small>Left / over</small></span>
+        <span><strong class="cycle-count"></strong><small>Purchases</small></span>
+      </div>
+      <div class="cycle-compare"></div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "spendlimit-pwa-v5-1",
+  "private": true,
+  "version": "5.1.0",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^10.7.9"
+  }
+}
